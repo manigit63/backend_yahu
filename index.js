@@ -1,14 +1,34 @@
+// -------------- api development----------------------
+
 const express = require("express");
 const app = express();
+
+const studentRoutes = require("./routes/students.routes.js");
+const connectDB = require("./config/database.js");
+const { MulterError } = require("multer");
+
+connectDB();
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.set("view engine", "ejs");
 
-app.listen(3000, () => {
-  console.log(`server running on 3000`);
+app.use("/api/students", studentRoutes);
+
+//error handling middleware
+app.use((error, req, res, next) => {
+  if (error instanceof MulterError) {
+    return res
+      .status(400)
+      .send(`Image error: ${error.message} : ${error.code}`);
+  } else if (error) {
+    return res.status(500).send(`something went wrong: ${error.message}`);
+  }
+  next();
 });
 
-
+app.listen(process.env.PORT, () => {
+  console.log(`server running on ${process.env.PORT}`);
+});
 
 // -------------- CSRF : Cross Site Request Attack -----------
 // const express = require("express");
