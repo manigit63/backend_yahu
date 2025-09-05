@@ -1,95 +1,169 @@
-// ------------------- Authentication -----------
-
 const express = require("express");
-const session = require("express-session");
-const bcrypt = require("bcryptjs");
-const mongoose = require("mongoose");
-
-const User = require("./models/user.model.js");
-
-// db connect
-
-mongoose
-  .connect("mongodb://127.0.0.1/user-crud")
-  .then(() => console.log("DB Connected"));
-
 const app = express();
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.set("view engine", "ejs");
 
-
-
-// setting session
-app.use(
-  session({
-    secret: "sessionkey",
-    resave: false,
-    saveUninitialized: false,
-  })
-);
-
-
-let checkLogin = (req, res, next) => {
-  if (req.session.user) {
-    next();
-  } else res.redirect("login");
-};
-
-app.get("/", checkLogin, (req, res) => {
-  res.send(`<h1>Home Page</h1> <p>hello ${req.session.user} </p>
-    <a href='/logout'>logout</a>
-    `);
-});
-app.get("/profile", checkLogin, (req, res) => {
-  res.send(
-    `<h1>Profile Page</h1> <p>hello ${req.session.user} </p> <a href='/logout'>logout</a>`
-  );
-});
-
-app.get("/login", (req, res) => {
-  if (req.session.user) {
-    res.redirect("/");
-  } else {
-    res.render("login", { error: null });
-  }
-});
-app.get("/register", (req, res) => {
-  res.render("register", { error: null });
-});
-
-app.post("/register", async (req, res) => {
-  const { userName, userPassword, age } = req.body;
-  const hashPass = await bcrypt.hash(userPassword, 10);
-  // res.send({ userName, userPassword: hashPass });
-
-  await User.create({ userName, userPassword: hashPass, age });
-  res.redirect("/login");
-});
-
-app.post("/login", async (req, res) => {
-  const { userName, userpassword } = req.body;
-
-  const user = await User.findOne({ userName });
-  if (!user) return res.render("login", { error: "User not found" });
-
-  const isMatch = await bcrypt.compare(userpassword, user.userPassword);
-
-  if (!isMatch) return res.render("login", { error: "invalid password" });
-
-  req.session.user = userName; // session using username
-  res.redirect("/");
-});
-
-app.get("/logout", (req, res) => {
-  req.session.destroy(() => {
-    res.redirect("/login");
-  });
-});
-
 app.listen(3000, () => {
-  console.log("server is running on 3000");
+  console.log(`server running on 3000`);
 });
+
+
+
+// -------------- CSRF : Cross Site Request Attack -----------
+// const express = require("express");
+// const app = express();
+// const csrf = require("csurf");  //csrf bnaya
+// const cookieParser = require("cookie-parser");
+
+// app.use(express.urlencoded({ extended: true }));
+// app.use(express.json());
+// app.set("view engine", "ejs");
+
+// app.use(cookieParser());
+// const csrfProtection = csrf({ cookie: true }); //csrf kio cookie s joda >> as middle ware use hoga
+
+// app.get("/", (req, res) => {
+//   res.send("<h1>Home PAge</h1>");
+// });
+
+// app.get("/form", csrfProtection, (req, res) => {
+//   res.render("form", { csrfToken: req.csrfToken() }); // form ko server s csrf token bhja
+// });
+// app.post("/submit", csrfProtection, (req, res) => {
+//   res.send(req.body);
+// });
+
+// app.listen(3000, () => {
+//   console.log(`server running on 3000`);
+// });
+
+// ---------------- cookie -----------
+// const express = require("express");
+// const cookieParser = require("cookie-parser");
+
+// const app = express();
+// app.use(cookieParser("mySecretKey123"));
+
+// app.get("/", (req, res) => {
+//   res.send("Home Page");
+// });
+
+// app.get("/set-cookie", (req, res) => {
+//   res.cookie("username", "yahuBaba", {
+//     maxAge: 900000,
+//     httpOnly: true,
+//     signed: true,
+//   });
+//   res.send("Cookie has been sent!");
+// });
+
+// app.get("/get-cookie", (req, res) => {
+//   const username = req.signedCookies.username;
+//   if (!username) {
+//     res.send("no cookie found");
+//   }
+//   res.send(`cookie found : ${username}`);
+// });
+
+// app.get("/delete-cookie", (req, res) => {
+//   res.clearCookie("username");
+//   res.send(`cookie has beem delete`);
+// });
+
+// app.listen(3000, () => {
+//   console.log(`server running on 3000`);
+// });
+
+// // ------------------- Authentication -----------
+
+// const express = require("express");
+// const session = require("express-session");
+// const bcrypt = require("bcryptjs");
+// const mongoose = require("mongoose");
+
+// const User = require("./models/user.model.js");
+
+// // db connect
+
+// mongoose
+//   .connect("mongodb://127.0.0.1/user-crud")
+//   .then(() => console.log("DB Connected"));
+
+// const app = express();
+// app.use(express.urlencoded({ extended: true }));
+// app.use(express.json());
+// app.set("view engine", "ejs");
+
+// // setting session
+// app.use(
+//   session({
+//     secret: "sessionkey",
+//     resave: false,
+//     saveUninitialized: false,
+//   })
+// );
+
+// let checkLogin = (req, res, next) => {
+//   if (req.session.user) {
+//     next();
+//   } else res.redirect("login");
+// };
+
+// app.get("/", checkLogin, (req, res) => {
+//   res.send(`<h1>Home Page</h1> <p>hello ${req.session.user} </p>
+//     <a href='/logout'>logout</a>
+//     `);
+// });
+// app.get("/profile", checkLogin, (req, res) => {
+//   res.send(
+//     `<h1>Profile Page</h1> <p>hello ${req.session.user} </p> <a href='/logout'>logout</a>`
+//   );
+// });
+
+// app.get("/login", (req, res) => {
+//   if (req.session.user) {
+//     res.redirect("/");
+//   } else {
+//     res.render("login", { error: null });
+//   }
+// });
+// app.get("/register", (req, res) => {
+//   res.render("register", { error: null });
+// });
+
+// app.post("/register", async (req, res) => {
+//   const { userName, userPassword, age } = req.body;
+//   const hashPass = await bcrypt.hash(userPassword, 10);
+//   // res.send({ userName, userPassword: hashPass });
+
+//   await User.create({ userName, userPassword: hashPass, age });
+//   res.redirect("/login");
+// });
+
+// app.post("/login", async (req, res) => {
+//   const { userName, userpassword } = req.body;
+
+//   const user = await User.findOne({ userName });
+//   if (!user) return res.render("login", { error: "User not found" });
+
+//   const isMatch = await bcrypt.compare(userpassword, user.userPassword);
+
+//   if (!isMatch) return res.render("login", { error: "invalid password" });
+
+//   req.session.user = userName; // session using username
+//   res.redirect("/");
+// });
+
+// app.get("/logout", (req, res) => {
+//   req.session.destroy(() => {
+//     res.redirect("/login");
+//   });
+// });
+
+// app.listen(3000, () => {
+//   console.log("server is running on 3000");
+// });
 
 // ---------------------------- session -------
 
